@@ -6,7 +6,7 @@ from rank_bm25 import BM25Okapi
 
 DATA = Path(__file__).parent / "data"
 INDEX_FILE = Path(__file__).parent / "index.json"
-EMBED_MODEL = "gemini-embedding-2"
+EMBED_MODEL = "models/gemini-embedding-001"
 REFUSAL = "I don't know based on the FinBase documents."
 HEADING = re.compile(r"^(section\s+\d+|\d{1,2}(\.\d+)*\.?\s+[A-Z]|Q\d*\s*[:.)])", re.I)
 
