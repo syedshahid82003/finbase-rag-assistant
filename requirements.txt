@@ -1,8 +1,6 @@
 fastapi
 uvicorn
 python-dotenv
-PyMuPDF
-chromadb
 rank-bm25
+numpy
 google-genai
-tokenizers<1

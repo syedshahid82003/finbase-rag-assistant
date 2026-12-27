@@ -1,11 +1,12 @@
 """Load PDFs -> clean -> chunk -> hybrid search -> Gemini answer."""
-import os, re
+import json, os, re, time
 from pathlib import Path
-import fitz  # PyMuPDF
-import chromadb
+import numpy as np
 from rank_bm25 import BM25Okapi
 
 DATA = Path(__file__).parent / "data"
+INDEX_FILE = Path(__file__).parent / "index.json"
+EMBED_MODEL = "gemini-embedding-2"
 REFUSAL = "I don't know based on the FinBase documents."
 HEADING = re.compile(r"^(section\s+\d+|\d{1,2}(\.\d+)*\.?\s+[A-Z]|Q\d*\s*[:.)])", re.I)
 
@@ -32,6 +33,7 @@ def key(block):
     return re.sub(r"[^a-z0-9\u20b9]", "", block.lower())
 
 def load_chunks(folder=DATA):
+    import fitz  # PyMuPDF, only needed to build the index
     chunks, seen = [], set()
     for pdf in sorted(Path(folder).glob("*.pdf")):
         with fitz.open(pdf) as doc:
@@ -48,23 +50,37 @@ def load_chunks(folder=DATA):
 def words(text):
     return re.findall(r"[a-z0-9\u20b9]+", text.lower())
 
+def embed(text):
+    """One embedding from Gemini. Waits and retries if the free rate limit is hit."""
+    from google import genai
+    from google.genai import types
+    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+    for attempt in range(6):
+        try:
+            result = client.models.embed_content(
+                model=EMBED_MODEL, contents=text,
+                config=types.EmbedContentConfig(output_dimensionality=768))
+            v = np.array(result.embeddings[0].values)
+            return v / np.linalg.norm(v)
+        except Exception as error:
+            if "429" not in str(error) or attempt == 5:
+                raise
+            time.sleep(30)
+
 class Index:
     def __init__(self):
-        self.chunks = load_chunks()
-        if not self.chunks:
-            raise RuntimeError("No text found. Put the six PDFs inside the data folder.")
+        if not INDEX_FILE.exists():
+            raise RuntimeError("index.json is missing. Run: python build_index.py")
+        saved = json.loads(INDEX_FILE.read_text(encoding="utf-8"))
+        self.chunks = saved["chunks"]
+        self.vectors = np.array(saved["vectors"])
         self.bm25 = BM25Okapi([words(c["text"]) for c in self.chunks])
-        client = chromadb.EphemeralClient()
-        self.col = client.get_or_create_collection("finbase")
-        self.col.add(ids=[str(i) for i in range(len(self.chunks))],
-                     documents=[c["text"] for c in self.chunks])
 
     def search(self, query, k=6):
         """Hybrid search: merge keyword and vector rankings (reciprocal rank fusion)."""
         kw = self.bm25.get_scores(words(query))
         kw_rank = sorted(range(len(kw)), key=lambda i: -kw[i])[:20]
-        res = self.col.query(query_texts=[query], n_results=min(20, len(self.chunks)))
-        vec_rank = [int(i) for i in res["ids"][0]]
+        vec_rank = [int(i) for i in np.argsort(-(self.vectors @ embed(query)))[:20]]
         score = {}
         for ranking in (kw_rank, vec_rank):
             for pos, i in enumerate(ranking):

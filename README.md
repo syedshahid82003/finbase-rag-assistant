@@ -1,8 +1,8 @@
-# FinBase Support Assistant (RAG)
+﻿# FinBase Support Assistant (RAG)
 Answers customer questions from FinBase policy PDFs, with sources.
 
 ## How it works
-PyMuPDF reads the PDFs, text is cleaned, chunked by heading and de-duplicated. Each question is searched by keywords (BM25) and by meaning (ChromaDB, MiniLM). Gemini answers only from the retrieved chunks.
+PyMuPDF reads the PDFs, text is cleaned, chunked by heading and de-duplicated. Each question is searched by keywords (BM25) and by meaning (Gemini embeddings, saved in index.json by build_index.py). Gemini answers only from the retrieved chunks.
 
 ## Run
     python -m venv venv
