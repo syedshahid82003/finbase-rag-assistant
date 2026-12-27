@@ -6,54 +6,309 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
 <style>
-body{margin:0;font-family:system-ui,sans-serif;background:#eef2f1;color:#122b28}
-main{max-width:720px;margin:auto;padding:16px 16px 90px}
-.m{padding:10px 14px;border-radius:10px;margin:10px 0;white-space:pre-wrap;background:#fff}
-.user{background:#0f5c4f;color:#fff;margin-left:15%}
-details{font-size:13px;margin-top:8px}
-footer{position:fixed;bottom:0;left:0;right:0;background:#fff;padding:12px}
-footer div{max-width:720px;margin:auto;display:flex;gap:8px}
-input{flex:1;padding:12px;font-size:16px}
-button{padding:0 18px;background:#0f5c4f;color:#fff;border:0;border-radius:8px}
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: #f0f4f3;
+    color: #122b28;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Header ── */
+  header {
+    background: #0f5c4f;
+    color: #fff;
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.18);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .logo {
+    width: 38px; height: 38px;
+    background: #fff;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 18px; color: #0f5c4f;
+    flex-shrink: 0;
+  }
+  header h1 { font-size: 20px; font-weight: 700; letter-spacing: .3px; }
+  header p  { font-size: 13px; opacity: .8; margin-top: 1px; }
+
+  /* ── Chat area ── */
+  #chat {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 16px 110px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 760px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  /* ── Welcome card ── */
+  .welcome {
+    background: #fff;
+    border-radius: 16px;
+    padding: 28px 24px;
+    text-align: center;
+    box-shadow: 0 1px 4px rgba(0,0,0,.08);
+  }
+  .welcome .icon { font-size: 40px; margin-bottom: 10px; }
+  .welcome h2 { font-size: 18px; margin-bottom: 6px; color: #0f5c4f; }
+  .welcome p  { font-size: 14px; color: #5a7570; line-height: 1.6; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 16px; }
+  .chip {
+    padding: 7px 14px;
+    border: 1.5px solid #0f5c4f;
+    border-radius: 20px;
+    font-size: 13px;
+    color: #0f5c4f;
+    cursor: pointer;
+    background: #fff;
+    transition: background .15s, color .15s;
+  }
+  .chip:hover { background: #0f5c4f; color: #fff; }
+
+  /* ── Message bubbles ── */
+  .row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+  }
+  .row.user  { flex-direction: row-reverse; }
+
+  .avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; flex-shrink: 0;
+    background: #d4e9e5;
+  }
+  .row.user .avatar { background: #0f5c4f; color: #fff; }
+
+  .bubble {
+    max-width: 72%;
+    padding: 12px 16px;
+    border-radius: 18px;
+    font-size: 15px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08);
+  }
+  .row.user      .bubble { background: #0f5c4f; color: #fff; border-bottom-right-radius: 4px; }
+  .row.assistant .bubble { background: #fff;    color: #122b28; border-bottom-left-radius: 4px; }
+  .row.error     .bubble { background: #fff3f3; color: #c0392b; border-bottom-left-radius: 4px; }
+
+  /* ── Sources ── */
+  .sources { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+  details {
+    background: #f0f4f3;
+    border-radius: 10px;
+    overflow: hidden;
+    font-size: 13px;
+  }
+  summary {
+    padding: 7px 12px;
+    cursor: pointer;
+    color: #0f5c4f;
+    font-weight: 600;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  summary::before { content: "📄"; font-size: 13px; }
+  details[open] summary { border-bottom: 1px solid #d4e9e5; }
+  .src-body { padding: 8px 12px; color: #3d5e59; line-height: 1.5; }
+
+  /* ── Typing indicator ── */
+  .typing { display: flex; gap: 5px; align-items: center; padding: 4px 0; }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #0f5c4f; opacity: .4;
+    animation: bounce 1.2s infinite;
+  }
+  .dot:nth-child(2) { animation-delay: .2s; }
+  .dot:nth-child(3) { animation-delay: .4s; }
+  @keyframes bounce {
+    0%,80%,100% { transform: translateY(0); opacity:.4; }
+    40%         { transform: translateY(-6px); opacity:1; }
+  }
+
+  /* ── Footer / input bar ── */
+  footer {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: rgba(240,244,243,.92);
+    backdrop-filter: blur(10px);
+    padding: 12px 16px 16px;
+    border-top: 1px solid #dde8e6;
+  }
+  .input-row {
+    max-width: 760px; margin: 0 auto;
+    display: flex; gap: 10px; align-items: flex-end;
+  }
+  textarea {
+    flex: 1;
+    resize: none;
+    border: 1.5px solid #c5d9d6;
+    border-radius: 14px;
+    padding: 12px 16px;
+    font-size: 15px;
+    font-family: inherit;
+    color: #122b28;
+    background: #fff;
+    outline: none;
+    max-height: 120px;
+    overflow-y: auto;
+    line-height: 1.5;
+    transition: border-color .15s;
+  }
+  textarea:focus { border-color: #0f5c4f; }
+  textarea::placeholder { color: #9bb5b1; }
+
+  .send-btn {
+    width: 46px; height: 46px; flex-shrink: 0;
+    background: #0f5c4f; color: #fff;
+    border: none; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 20px;
+    transition: background .15s, transform .1s;
+  }
+  .send-btn:hover:not(:disabled) { background: #0d4f44; transform: scale(1.06); }
+  .send-btn:disabled { background: #9bb5b1; cursor: not-allowed; }
 </style>
 </head>
 <body>
 <div id="root"></div>
 <script>
 const h = React.createElement;
+
+const SUGGESTIONS = [
+  "What are the loan eligibility criteria?",
+  "How do I complete KYC?",
+  "What are the fixed deposit interest rates?",
+  "How can I apply for a credit card?",
+];
+
+function TypingIndicator() {
+  return h("div", { className: "row assistant" },
+    h("div", { className: "avatar" }, "🤖"),
+    h("div", { className: "bubble" },
+      h("div", { className: "typing" },
+        h("div", { className: "dot" }),
+        h("div", { className: "dot" }),
+        h("div", { className: "dot" })
+      )
+    )
+  );
+}
+
+function Message({ m }) {
+  const isUser = m.role === "user";
+  return h("div", { className: "row " + (m.error ? "error" : m.role) },
+    h("div", { className: "avatar" }, isUser ? "🧑" : "🤖"),
+    h("div", { className: "bubble" },
+      m.content,
+      (m.sources && m.sources.length > 0) && h("div", { className: "sources" },
+        m.sources.map(s =>
+          h("details", { key: s.n },
+            h("summary", null, `[${s.n}] ${s.file} — page ${s.page}`),
+            h("div", { className: "src-body" }, s.text)
+          )
+        )
+      )
+    )
+  );
+}
+
 function App() {
   const [msgs, setMsgs] = React.useState([]);
   const [q, setQ] = React.useState("");
   const [busy, setBusy] = React.useState(false);
-  async function send() {
-    const question = q.trim();
+  const bottomRef = React.useRef(null);
+  const taRef = React.useRef(null);
+
+  React.useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [msgs, busy]);
+
+  async function send(text) {
+    const question = (text || q).trim();
     if (!question || busy) return;
-    const history = msgs.filter(m => !m.error).map(m => ({role: m.role, content: m.content}));
-    const next = [...msgs, {role: "user", content: question}];
+    const history = msgs.filter(m => !m.error).map(m => ({ role: m.role, content: m.content }));
+    const next = [...msgs, { role: "user", content: question }];
     setMsgs(next); setQ(""); setBusy(true);
+    if (taRef.current) taRef.current.style.height = "auto";
     try {
-      const r = await fetch("/ask", {method: "POST", headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({question, history})});
+      const r = await fetch("/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question, history })
+      });
       const d = await r.json();
       if (!r.ok) throw new Error(d.detail);
-      setMsgs([...next, {role: "assistant", content: d.answer, sources: d.sources}]);
+      setMsgs([...next, { role: "assistant", content: d.answer, sources: d.sources }]);
     } catch (e) {
-      setMsgs([...next, {role: "assistant", content: String(e.message), error: true}]);
+      setMsgs([...next, { role: "assistant", content: String(e.message), error: true }]);
     }
     setBusy(false);
   }
-  return h("main", null,
-    h("h1", null, "FinBase Support"),
-    h("p", null, "Ask about loans, payments, savings, cards, KYC or fixed deposits."),
-    msgs.map((m, i) => h("div", {key: i, className: "m " + m.role}, m.content,
-      (m.sources || []).map(s => h("details", {key: s.n},
-        h("summary", null, `[${s.n}] ${s.file}, page ${s.page}`), s.text)))),
-    busy && h("p", null, "Searching the documents…"),
-    h("footer", null, h("div", null,
-      h("input", {value: q, placeholder: "Type your question", onChange: e => setQ(e.target.value),
-        onKeyDown: e => e.key === "Enter" && send()}),
-      h("button", {onClick: send, disabled: busy}, "Ask"))));
+
+  function onKey(e) {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
+  }
+
+  function onInput(e) {
+    setQ(e.target.value);
+    e.target.style.height = "auto";
+    e.target.style.height = Math.min(e.target.scrollHeight, 120) + "px";
+  }
+
+  return h(React.Fragment, null,
+    h("header", null,
+      h("div", { className: "logo" }, "FB"),
+      h("div", null,
+        h("h1", null, "FinBase Support"),
+        h("p", null, "AI-powered answers from your policy documents")
+      )
+    ),
+    h("div", { id: "chat" },
+      msgs.length === 0 && h("div", { className: "welcome" },
+        h("div", { className: "icon" }, "💬"),
+        h("h2", null, "How can I help you today?"),
+        h("p", null, "Ask me anything about loans, payments, savings, cards, KYC or fixed deposits."),
+        h("div", { className: "chips" },
+          SUGGESTIONS.map(s => h("button", { key: s, className: "chip", onClick: () => send(s) }, s))
+        )
+      ),
+      msgs.map((m, i) => h(Message, { key: i, m })),
+      busy && h(TypingIndicator),
+      h("div", { ref: bottomRef })
+    ),
+    h("footer", null,
+      h("div", { className: "input-row" },
+        h("textarea", {
+          ref: taRef,
+          rows: 1,
+          value: q,
+          placeholder: "Type your question… (Enter to send)",
+          onChange: onInput,
+          onKeyDown: onKey
+        }),
+        h("button", { className: "send-btn", onClick: () => send(), disabled: busy }, "➤")
+      )
+    )
+  );
 }
+
 ReactDOM.createRoot(document.getElementById("root")).render(h(App));
 </script>
 </body>
